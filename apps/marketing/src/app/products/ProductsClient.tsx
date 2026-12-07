@@ -15,13 +15,13 @@ const products = [
   {
     id: 2,
     title: "Casement Windows",
-    subtitle: "Classic design enhanced with modern thermal performance. Custom thermal break aluminium windows in Coimbatore built to withstand high wind loads.",
+    subtitle: "Classic design enhanced with modern thermal performance. Custom thermal break aluminium windows built to withstand high wind loads.",
     image: "/images/casement-window.webp",
   },
   {
     id: 3,
     title: "Curtain Walls",
-    subtitle: "Structural glazing solutions for commercial facades. Provided by the premier curtain wall glazing supplier and installer in Coimbatore.",
+    subtitle: "Structural glazing solutions for commercial facades. Supplied and installed by Alusea's curtain wall glazing team.",
     image: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=1000",
   },
   {
@@ -47,13 +47,13 @@ const products = [
 const faqs = [
   {
     id: 1,
-    question: "What are the advantages of thermal break aluminium windows in Coimbatore?",
-    answer: "Thermal break aluminium windows offer exceptional thermal and acoustic insulation, which is crucial for modern villas and apartments. By placing a polyamide barrier between the interior and exterior frames, these systems prevent heat conduction, thereby dramatically reducing indoor cooling costs in Coimbatore's tropical climate. Additionally, as a premier aluminium window supply Tamil Nadu provider, Alusea's thermal break systems prevent dust, moisture, and noise infiltration."
+    question: "What are the advantages of thermal break aluminium windows?",
+    answer: "Thermal break aluminium windows offer exceptional thermal and acoustic insulation, which is crucial for modern villas and apartments. By placing a polyamide barrier between the interior and exterior frames, these systems prevent heat conduction, reducing indoor cooling costs in hot climates. Alusea's thermal break systems also keep out dust, moisture and noise."
   },
   {
     id: 2,
-    question: "How does Alusea stand out as an aluminium windows manufacturer in Coimbatore?",
-    answer: "Alusea is a leading aluminium windows manufacturer in Coimbatore, focusing on high-precision European engineering and customized architectural solutions. Our fabrications use supreme grade raw aluminium profiles, advanced multi-point locking mechanisms, and premium finishes. We maintain standard-setting QC processes that satisfy complex architectural projects, commercial builders, and private residential clients alike."
+    question: "How does Alusea stand out as an aluminium windows manufacturer?",
+    answer: "Alusea focuses on high-precision European engineering and customized architectural solutions. Our fabrications use supreme grade raw aluminium profiles, advanced multi-point locking mechanisms, and premium finishes. We maintain standard-setting QC processes that satisfy complex architectural projects, commercial builders, and private residential clients alike."
   },
   {
     id: 3,
@@ -67,8 +67,8 @@ const faqs = [
   },
   {
     id: 5,
-    question: "Are you a curtain wall glazing supplier and contractor in Coimbatore?",
-    answer: "Absolutely! Alusea is a premier curtain wall glazing supplier in Coimbatore and a commercial aluminium facade contractor in Coimbatore. We design, manufacture, and install custom structural glazing, point-supported glass facades, spider glazing, and high-performance architectural louvers for landmark commercial buildings and high-rise apartments across South India."
+    question: "Do you supply and install curtain wall glazing?",
+    answer: "Yes. Alusea is a curtain wall glazing supplier and commercial aluminium facade contractor. We design, manufacture, and install custom structural glazing, point-supported glass facades, spider glazing, and high-performance architectural louvers for landmark commercial buildings and high-rise apartments across South India."
   }
 ];
 
@@ -105,7 +105,7 @@ export default function ProductsClient() {
     "@context": "https://schema.org",
     "@type": "ItemList",
     "name": "Alusea Premium Aluminium Systems Collection",
-    "description": "Premium collection of minimalist sliding doors, thermal-break windows, and commercial facade curtain walls in Coimbatore, South India.",
+    "description": "Premium collection of minimalist sliding doors, thermal-break windows, and commercial facade curtain walls.",
     "numberOfItems": products.length,
     "itemListElement": products.map((product, idx) => ({
       "@type": "ListItem",
@@ -148,9 +148,9 @@ export default function ProductsClient() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
       />
 
-      <PageBanner crumb="Our Products" eyebrow="Premium Products" title="Our Premium Collection">
+      <PageBanner crumb="Our Products" keyword="Thermal Break Aluminium Windows & Sliding Doors" title="Our Premium Collection">
         <p>
-          Discover our comprehensive range of high-performance aluminium systems designed to elevate modern architecture. As a premier <strong className="font-semibold text-white">aluminium windows manufacturer in Coimbatore</strong>, Alusea custom-tailors each specification for luxury residential and high-rise commercial structures across Tamil Nadu.
+          Discover our comprehensive range of high-performance aluminium systems designed to elevate modern architecture. As a manufacturer of thermal break aluminium windows and sliding doors, Alusea custom-tailors each specification for luxury residential and high-rise commercial structures.
         </p>
       </PageBanner>
 

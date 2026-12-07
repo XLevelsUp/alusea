@@ -109,7 +109,7 @@ export default function CatalogueClient({ initialProducts }: { initialProducts: 
 
   return (
     <div className="flex min-h-screen flex-col bg-plate-white">
-      <PageBanner crumb="Our Collection" eyebrow="Product Collection" title={<>Our <span className="text-plate-white/80">Catalogue</span></>}>
+      <PageBanner crumb="Our Collection" keyword="Aluminium Door & Window Catalogue" title={<>Our <span className="text-plate-white/80">Catalogue</span></>}>
         <p>
           Discover our range of meticulously engineered premium aluminum systems. Uncompromising quality, exceptional aesthetics, and unparalleled performance designed for modern architecture.
         </p>

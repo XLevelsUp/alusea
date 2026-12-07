@@ -6,9 +6,9 @@ import CountUp from "@/components/ui/CountUp";
 import { CONSULTATION_HREF } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "About Us | Luxury Aluminium Window Fabricator Tamil Nadu | Alusea",
+  title: "About Us",
   description:
-    "Discover Alusea's dedication to architectural glazing and premium aluminium fabrication. As a leading luxury aluminium window fabricator in Tamil Nadu and architectural glazing manufacturer in South India, we craft bespoke fenestration solutions.",
+    "Meet Alusea, a luxury aluminium window fabricator and architectural glazing manufacturer crafting bespoke aluminium windows, doors and facades with in-house fabrication and installation.",
   alternates: {
     canonical: "/about",
   },

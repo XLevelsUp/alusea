@@ -15,7 +15,7 @@ const projectPlaceholders = [1, 2, 3, 4, 5, 6, 7, 8];
 export default function ProjectsPage() {
   return (
     <div className="bg-plate-white">
-      <PageBanner crumb="Projects" title="Our Portfolio">
+      <PageBanner crumb="Projects" keyword="Aluminium Facade & Villa Projects" title="Our Portfolio">
         <p>A curated selection of our finest architectural aluminium installations.</p>
       </PageBanner>
 

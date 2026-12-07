@@ -32,6 +32,7 @@ const linkGroups = [
       { name: "Home", href: "/" },
       { name: "Services", href: "/services" },
       { name: "About Us", href: "/about" },
+      { name: "Aluminium Windows in Coimbatore", href: "/aluminium-windows-doors-coimbatore" },
     ],
   },
 ];

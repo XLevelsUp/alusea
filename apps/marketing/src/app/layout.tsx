@@ -25,11 +25,10 @@ const outfit = Outfit({
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.alusea.in"),
   title: {
-    default: "Alusea | Premium Aluminium Doors & Windows",
+    default: "Premium Aluminium Windows & Doors | Alusea",
     template: "%s | Alusea",
   },
   description: "Experience architectural excellence with Alusea. We manufacture premium thermal-break aluminium doors, custom windows, and modern structural facades.",
-  keywords: ["aluminium windows and doors", "aluminium windows and doors manufacturing", "premium aluminium", "aluminium architectural systems"],
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -86,10 +85,10 @@ const organizationSchema = {
       "description": "Premier luxury architectural aluminium facade manufacturer and curtain wall glazing supplier in Coimbatore, Tamil Nadu. Specialist in high-performance thermal break windows and sliding doors for villas and commercial projects.",
       "address": {
         "@type": "PostalAddress",
-        "streetAddress": "Coimbatore",
+        "streetAddress": "No 178, A Ramachandra Road, RS Puram",
         "addressLocality": "Coimbatore",
         "addressRegion": "Tamil Nadu",
-        "postalCode": "641001",
+        "postalCode": "641002",
         "addressCountry": "IN"
       },
       "geo": {

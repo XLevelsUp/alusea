@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import BlogListingClient from "./BlogListingClient";
 
 export const metadata: Metadata = {
-  title: "Blog | Alusea Aluminium Doors & Windows",
+  title: "Aluminium Windows & Doors Blog",
   description:
     "Insights on aluminium windows, doors, sliding systems, facades and architectural glazing from the Alusea team.",
   alternates: { canonical: "/blog" },

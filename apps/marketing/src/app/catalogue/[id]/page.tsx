@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!product) return {};
 
   return {
-    title: `${product.name} | Alusea Premium Aluminium Solutions`,
+    title: product.name,
     description: product.description,
     alternates: { canonical: `/catalogue/${product.id}` },
     openGraph: {
