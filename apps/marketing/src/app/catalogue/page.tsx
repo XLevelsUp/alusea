@@ -5,8 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import type { ProductRow } from "@/lib/supabase/types";
 
 export const metadata: Metadata = {
-  title: "Product Catalogue | Alusea Premium Aluminum Solutions",
-  description: "Explore our comprehensive catalogue of premium aluminum doors, windows, and structural glazing systems. Designed for modern architecture.",
+  title: "Aluminium Door & Window Catalogue",
+  description: "Browse Alusea's aluminium door and window catalogue: sliding, folding, casement and pivot systems, glass partitions and structural glazing, with photos, films and specifications.",
+  alternates: { canonical: "/catalogue" },
 };
 
 export const revalidate = 0; // Ensure fresh data on requests

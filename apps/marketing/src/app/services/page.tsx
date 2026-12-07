@@ -3,25 +3,25 @@ import Link from "next/link";
 import PageBanner from "@/components/layout/PageBanner";
 
 export const metadata: Metadata = {
-  title: "Commercial Aluminium Facade Contractor & Glazing Coimbatore | Alusea",
+  title: "Aluminium Facade & Curtain Wall Glazing Contractor",
   description:
-    "Discover Alusea, the leading commercial aluminium facade contractor and curtain wall glazing supplier in Coimbatore. We design, fabricate, and install elite specification-grade architectural glass systems in Tamil Nadu.",
+    "Alusea is a commercial aluminium facade contractor and curtain wall glazing supplier: we design, fabricate and install custom aluminium windows, doors and architectural glass systems.",
   alternates: {
     canonical: "/services",
   },
 };
 
 const servicesList = [
-  { title: "Custom Window Fabrication", desc: "Precision-engineered custom thermal break aluminium windows in Coimbatore tailored to strict residential U-value and acoustic specifications." },
+  { title: "Custom Window Fabrication", desc: "Precision-engineered custom thermal break aluminium windows tailored to strict residential U-value and acoustic specifications." },
   { title: "Architectural Doors", desc: "Premium minimalist aluminium sliding doors for modern villas and sleek aluminium glass door frameworks for residences in Tamil Nadu." },
-  { title: "Curtain Wall Systems", desc: "Expansive structural glazing and architectural louvers supplied by the leading commercial aluminium facade contractor in Coimbatore." },
+  { title: "Curtain Wall Systems", desc: "Expansive structural glazing and architectural louvers for offices, apartments and commercial buildings, from an experienced aluminium facade contractor." },
   { title: "Professional Installation", desc: "Flawless on-site execution and structural testing for luxury apartments and corporate buildings throughout South India." }
 ];
 
 export default function ServicesPage() {
   return (
     <div className="bg-plate-white">
-      <PageBanner crumb="Services" eyebrow="Services" title="Our Services">
+      <PageBanner crumb="Services" keyword="Aluminium Facade & Glazing Services" title="Our Services">
         <p>
           From initial concept to final on-site installation, we provide complete, elite-grade aluminium engineering solutions. As the leading <Link href="/">architectural glazing manufacturer in South India</Link>, we bring structural integrity and luxury design together.
         </p>

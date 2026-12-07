@@ -35,14 +35,15 @@ const Hero = () => {
 
       {/* Nothing is laid over the film, so a soft shadow under the letters keeps them readable on bright scenes. */}
       <div className="hero-copy gutter relative w-full pb-12 text-left [text-shadow:0_1px_12px_rgb(0_0_0/0.45)] md:pb-16">
-        <h1 className="text-4xl font-light leading-tight tracking-normal text-white sm:text-5xl md:text-6xl">
+        {/* The large tagline is styled as the heading but is a paragraph, so the page's one H1 is the keyword line below it. */}
+        <p className="font-display text-4xl font-light leading-tight tracking-normal text-white sm:text-5xl md:text-6xl">
           Frame Every View{" "}
           {/* The handwritten word is painted in shaded gold, light at the top and deeper at the foot, like foil. */}
           <span className={`${script.className} text-[1.35em] bg-[linear-gradient(180deg,#FFE9A8_0%,var(--color-champagne)_45%,#C98F1E_100%)] bg-clip-text px-[0.15em] leading-none text-transparent [filter:drop-shadow(0_1px_3px_rgb(0_0_0/0.55))] [text-shadow:none]`}>Elegantly</span>
-        </h1>
-        <p className="mt-2 text-base text-white md:mt-3 md:text-xl">
-          Slim aluminium windows and doors, made to measure for your home
         </p>
+        <h1 className="mt-2 text-base font-normal tracking-normal text-white [font-family:var(--font-inter),system-ui,sans-serif] md:mt-3 md:text-xl">
+          Slim aluminium windows and doors, made to measure for your home
+        </h1>
       </div>
     </section>
   );

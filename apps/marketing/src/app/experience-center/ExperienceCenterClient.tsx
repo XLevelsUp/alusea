@@ -82,7 +82,7 @@ export default function ExperienceCenterClient({ dbZones }: { dbZones: DbZone[] 
 
   return (
     <div className="overflow-hidden bg-plate-white">
-      <PageBanner crumb="Experience Center" title={<>Interactive <span className="text-plate-white/80">Virtual Tour</span></>}>
+      <PageBanner crumb="Experience Center" keyword="Aluminium Windows & Doors Showroom" title={<>Interactive <span className="text-plate-white/80">Virtual Tour</span></>}>
         <p>Click the images to walk through our Experience Center.</p>
       </PageBanner>
 
