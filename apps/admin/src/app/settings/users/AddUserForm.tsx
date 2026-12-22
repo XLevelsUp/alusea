@@ -1,6 +1,6 @@
 "use client";
 
-import { FormActions, FormError, SelectField, TextField } from "@/components/form-fields";
+import { FormActions, FormError, PasswordField, SelectField, TextField } from "@/components/form-fields";
 import { FieldGroup } from "@/components/ui/field";
 import { NativeSelectOption } from "@/components/ui/native-select";
 import { useFormDone } from "@/components/FormDialog";
@@ -31,11 +31,12 @@ export default function AddUserForm({ add, roles, cancelUrl }: Props) {
       <FieldGroup>
         <TextField label="Full name" name="full_name" required />
         <TextField label="Email" name="email" type="email" required />
-        <TextField
+        <PasswordField
           label="Temporary password"
           name="password"
           required
           minLength={8}
+          autoComplete="new-password"
           hint="Share this with them directly, then ask them to change it after signing in."
         />
         <SelectField label="Role" name="role" required defaultValue="staff">

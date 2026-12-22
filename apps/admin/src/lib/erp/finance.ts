@@ -27,6 +27,7 @@ export const LEDGER_CATEGORIES = [
   { value: 'loan_repayment', label: 'Loan repayment' },
   { value: 'interest', label: 'Interest' },
   { value: 'refund', label: 'Refund' },
+  { value: 'customer_receipt', label: 'Customer receipt (no invoice)' },
   { value: 'other', label: 'Other' },
 ] as const
 

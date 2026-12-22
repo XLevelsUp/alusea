@@ -12,6 +12,7 @@ import {
   HashIcon,
   HistoryIcon,
   ImageIcon,
+  LandmarkIcon,
   LayoutDashboardIcon,
   LayoutTemplateIcon,
   MessageSquareIcon,
@@ -41,6 +42,7 @@ type Props = {
 const ICONS: Record<string, LucideIcon> = {
   "/dashboard": LayoutDashboardIcon,
   "/finances": WalletIcon,
+  "/bank": LandmarkIcon,
   "/parties": UsersIcon,
   "/invoices": FileTextIcon,
   "/expenses": ReceiptIcon,

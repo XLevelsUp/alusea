@@ -1,6 +1,7 @@
 "use client";
 
-import type { ComponentProps, ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
+import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { CancelButton } from "@/components/FormDialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,41 @@ export function TextField({ label, name, hint, error, required, defaultValue, cl
         aria-describedby={error ? `${name}-error` : hint ? `${name}-hint` : undefined}
         {...props}
       />
+    </FieldShell>
+  );
+}
+
+// A password box with an eye button that shows or hides what was typed, so a long password can be checked before submitting.
+export function PasswordField({ label, name, hint, error, required, defaultValue, className, ...props }: Omit<TextFieldProps, "type">) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <FieldShell label={label} name={name} required={required} hint={hint} error={error} className={className}>
+      <div className="relative">
+        <Input
+          id={name}
+          name={name}
+          type={visible ? "text" : "password"}
+          required={required}
+          defaultValue={props.value === undefined ? (defaultValue ?? "") : undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${name}-error` : hint ? `${name}-hint` : undefined}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          className="pr-11"
+          {...props}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((shown) => !shown)}
+          aria-label={visible ? "Hide password" : "Show password"}
+          aria-pressed={visible}
+          aria-controls={name}
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+        >
+          {visible ? <EyeOffIcon className="size-4" aria-hidden="true" /> : <EyeIcon className="size-4" aria-hidden="true" />}
+        </button>
+      </div>
     </FieldShell>
   );
 }
