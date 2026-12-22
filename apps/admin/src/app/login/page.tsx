@@ -2,7 +2,7 @@ import { login } from '../actions'
 import { getProfile } from '@/lib/auth/session'
 import { landingPageFor } from '@/lib/auth/roles'
 import { redirect } from 'next/navigation'
-import { FormError, TextField } from '@/components/form-fields'
+import { FormError, PasswordField, TextField } from '@/components/form-fields'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { FieldGroup } from '@/components/ui/field'
@@ -41,7 +41,7 @@ export default async function LoginPage({
           <form className="animate-in w-full" action={login}>
             <FieldGroup>
               <TextField label="Email" name="email" type="email" required placeholder="you@example.com" autoComplete="email" />
-              <TextField label="Password" name="password" type="password" required placeholder="••••••••" autoComplete="current-password" />
+              <PasswordField label="Password" name="password" required placeholder="••••••••" autoComplete="current-password" />
               <Button type="submit" className="w-full shadow-md">Sign In</Button>
               <FormError error={search?.error ? (LOGIN_ERRORS[search.error] ?? LOGIN_ERRORS.unknown) : null} className="text-center" />
             </FieldGroup>

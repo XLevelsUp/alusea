@@ -11,7 +11,8 @@ export type WorkerType = 'monthly' | 'daily'
 export type VendorType = 'local' | 'import_export'
 export type CapitalKind = 'owner_capital' | 'loan' | 'investment' | 'other'
 export type LedgerDirection = 'in' | 'out'
-export type LedgerCategory = 'opening_balance' | 'bank_charges' | 'owner_drawings' | 'loan_repayment' | 'interest' | 'refund' | 'other'
+export type LedgerCategory = 'opening_balance' | 'bank_charges' | 'owner_drawings' | 'loan_repayment' | 'interest' | 'refund' | 'customer_receipt' | 'other'
+export type BankAccountType = 'current' | 'savings' | 'overdraft' | 'other'
 export type LedgerSource = 'invoice_payment' | 'expense' | 'payroll' | 'capital' | 'manual'
 export type PayrollRunStatus = 'draft' | 'approved' | 'paid'
 
@@ -108,6 +109,129 @@ export type Database = {
           status?: 'pending' | 'approved'
           approved_at?: string | null
           approved_by?: string | null
+          created_at?: string
+          updated_at?: string
+          created_by?: string | null
+        }
+        Relationships: []
+      }
+      bank_accounts: {
+        Row: {
+          id: string
+          name: string
+          bank_name: string
+          account_holder: string
+          account_number: string
+          account_type: BankAccountType
+          ifsc: string
+          branch: string
+          opening_balance_paise: number
+          opening_date: string
+          notes: string
+          is_active: boolean
+          created_at: string
+          updated_at: string
+          created_by: string | null
+        }
+        Insert: {
+          id?: string
+          name: string
+          bank_name: string
+          account_holder?: string
+          account_number?: string
+          account_type?: BankAccountType
+          ifsc?: string
+          branch?: string
+          opening_balance_paise?: number
+          opening_date?: string
+          notes?: string
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          created_by?: string | null
+        }
+        Update: {
+          id?: string
+          name?: string
+          bank_name?: string
+          account_holder?: string
+          account_number?: string
+          account_type?: BankAccountType
+          ifsc?: string
+          branch?: string
+          opening_balance_paise?: number
+          opening_date?: string
+          notes?: string
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          created_by?: string | null
+        }
+        Relationships: []
+      }
+      bank_transactions: {
+        Row: {
+          id: string
+          account_id: string
+          txn_date: string
+          value_date: string | null
+          description: string
+          reference: string
+          cheque_number: string
+          debit_paise: number
+          credit_paise: number
+          statement_balance_paise: number | null
+          line_no: number
+          notes: string
+          expense_id: string | null
+          capital_inflow_id: string | null
+          ledger_entry_id: string | null
+          payment_id: string | null
+          transfer_id: string | null
+          created_at: string
+          updated_at: string
+          created_by: string | null
+        }
+        Insert: {
+          id?: string
+          account_id: string
+          txn_date: string
+          value_date?: string | null
+          description: string
+          reference?: string
+          cheque_number?: string
+          debit_paise?: number
+          credit_paise?: number
+          statement_balance_paise?: number | null
+          line_no?: number
+          notes?: string
+          expense_id?: string | null
+          capital_inflow_id?: string | null
+          ledger_entry_id?: string | null
+          payment_id?: string | null
+          transfer_id?: string | null
+          created_at?: string
+          updated_at?: string
+          created_by?: string | null
+        }
+        Update: {
+          id?: string
+          account_id?: string
+          txn_date?: string
+          value_date?: string | null
+          description?: string
+          reference?: string
+          cheque_number?: string
+          debit_paise?: number
+          credit_paise?: number
+          statement_balance_paise?: number | null
+          line_no?: number
+          notes?: string
+          expense_id?: string | null
+          capital_inflow_id?: string | null
+          ledger_entry_id?: string | null
+          payment_id?: string | null
+          transfer_id?: string | null
           created_at?: string
           updated_at?: string
           created_by?: string | null
@@ -1409,6 +1533,20 @@ export type Database = {
           amount_paise: number
           record_id: string
           parent_id: string | null
+        }
+        Relationships: []
+      }
+      bank_account_balances: {
+        Row: {
+          account_id: string
+          opening_balance_paise: number
+          credits_paise: number
+          debits_paise: number
+          balance_paise: number
+          line_count: number
+          unmatched_count: number
+          last_txn_date: string | null
+          statement_balance_paise: number | null
         }
         Relationships: []
       }

@@ -55,6 +55,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { href: '/dashboard', label: 'Dashboard', roles: ['owner', 'accounts'] },
       { href: '/finances', label: 'Finances', roles: ['owner', 'accounts'] },
+      { href: '/bank', label: 'Bank Accounts', roles: ['owner', 'accounts'] },
     ],
   },
   {
