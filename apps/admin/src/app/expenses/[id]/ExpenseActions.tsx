@@ -1,6 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
+import { Trash2Icon } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { FormError } from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ export default function ExpenseActions({
   status,
   canApprove,
   canEdit,
+  canDeleteAny = false,
   settlement,
   payeeName,
   approve,
@@ -28,6 +30,8 @@ export default function ExpenseActions({
   status: ExpenseStatus;
   canApprove: boolean;
   canEdit: boolean;
+  // Owners can delete an approved expense too.
+  canDeleteAny?: boolean;
   // Null until approved; then which payment step is next or already done.
   settlement: Settlement | null;
   payeeName: string;
@@ -83,7 +87,10 @@ export default function ExpenseActions({
   async function onDelete() {
     const ok = await confirm({
       title: "Delete this expense and its receipts?",
-      description: "The expense and every receipt attached to it are removed permanently.",
+      description:
+        status === "approved"
+          ? "This expense is approved and counts in your accounts. Deleting it removes it from every report, and a bank line matched to it will show as needing attention. This cannot be undone."
+          : "The expense and every receipt attached to it are removed permanently.",
       confirmLabel: "Delete",
     });
     if (ok) run(remove, "Expense deleted");
@@ -133,8 +140,10 @@ export default function ExpenseActions({
           </Button>
         )}
 
-        {canEdit && status !== "approved" && (
+        {/* Anyone who can edit may delete an expense before approval; only an owner can delete an approved one. */}
+        {((canEdit && status !== "approved") || canDeleteAny) && (
           <Button type="button" size="lg" variant="destructive" disabled={isPending} onClick={onDelete}>
+            <Trash2Icon aria-hidden="true" />
             Delete
           </Button>
         )}

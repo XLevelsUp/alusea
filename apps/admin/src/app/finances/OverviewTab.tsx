@@ -46,13 +46,13 @@ export default function OverviewTab({
   return (
     <div>
       <section aria-label="Totals for the period" className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-        <Tile label="Money in" paise={sum.inPaise} tone="good" />
-        <Tile label="Money out" paise={sum.outPaise} tone="bad" />
-        <Tile label="Net" paise={sum.netPaise} tone={sum.netPaise < 0 ? "bad" : undefined} note={sum.netPaise < 0 ? "More went out than came in" : undefined} />
+        <Tile label="Money in" paise={sum.inPaise} tone="good" info="Everything that came in during the period: client payments, customer receipts, owner's money and other money-in entries. Transfers between your own bank accounts are not counted." />
+        <Tile label="Money out" paise={sum.outPaise} tone="bad" info="Everything that went out during the period: approved expenses, paid payroll, owner withdrawals and other money-out entries. Transfers between your own bank accounts are not counted." />
+        <Tile label="Net" info="Money in minus money out for the period. Below zero means more went out than came in." paise={sum.netPaise} tone={sum.netPaise < 0 ? "bad" : undefined} note={sum.netPaise < 0 ? "More went out than came in" : undefined} />
       </section>
       <section aria-label="Still unsettled" className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-        <Tile label="Clients still owe" paise={outstanding} tone={outstanding > 0 ? "warn" : undefined} note="Unpaid balance on issued invoices, as of today" />
-        <Tile label="Owed to people" paise={owed} tone={owed > 0 ? "warn" : undefined} note="Expenses paid personally and not yet paid back" />
+        <Tile label="Clients still owe" info="The unpaid part of every issued invoice, as of today, whatever period is chosen." paise={outstanding} tone={outstanding > 0 ? "warn" : undefined} note="Unpaid balance on issued invoices, as of today" />
+        <Tile label="Owed to people" info="Expenses someone paid from their own pocket that the company has not paid back yet." paise={owed} tone={owed > 0 ? "warn" : undefined} note="Expenses paid personally and not yet paid back" />
       </section>
 
       <Section title="Last 12 months" description="Money in against money out, month by month.">

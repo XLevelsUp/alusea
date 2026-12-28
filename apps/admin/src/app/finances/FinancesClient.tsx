@@ -1,12 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Loader2Icon } from "lucide-react";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import PeriodPicker from "@/components/PeriodPicker";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUrlState } from "@/hooks/use-url-state";
-import { PERIODS, type PeriodKey } from "@/lib/erp/finance";
+import type { PeriodKey } from "@/lib/erp/finance";
 import AnalyticsTab from "./AnalyticsTab";
 import CapitalTab from "./CapitalTab";
 import ExpensesTab from "./ExpensesTab";
@@ -30,10 +27,10 @@ export type FinanceTab = "overview" | "ledger" | "income" | "expenses" | "capita
 
 const TAB_LABELS: Record<FinanceTab, string> = {
   overview: "Overview",
-  ledger: "General Ledger",
+  ledger: "All Money In & Out",
   income: "Client Income",
   expenses: "Expenses",
-  capital: "Capital Inflow",
+  capital: "Owner's Money In",
   analytics: "Analytics",
 };
 
@@ -47,6 +44,8 @@ type Props = {
   initialTab: FinanceTab;
   // Chosen on the server from the address, which also decides how much history was loaded.
   period: PeriodKey;
+  // The period in words, such as "December 2026".
+  periodLabel: string;
   range: { from: string | null; to: string | null };
   // The ledger balance carried in from before the loaded rows.
   openingPaise: number;
@@ -70,44 +69,27 @@ export default function FinancesClient(props: Props) {
   const [tab, setTab] = useUrlState<FinanceTab>("tab", props.initialTab, { allowed: Object.keys(TAB_LABELS) as FinanceTab[], always: true });
   const range = props.range;
 
-  const router = useRouter();
-  const [isLoading, startLoading] = useTransition();
-  // Shown at once in the dropdown while the server loads the new span.
-  const [period, setPeriodShown] = useState<PeriodKey>(props.period);
-
-  function setPeriod(next: PeriodKey) {
-    setPeriodShown(next);
-    const query = new URLSearchParams(window.location.search);
-    query.set("period", next);
-    // Replace rather than push, so changing the period does not pile up steps behind the Back button.
-    startLoading(() => router.replace(`/finances?${query}`, { scroll: false }));
-  }
-
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as FinanceTab)} className="gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-gray-200">
-        <TabsList variant="line" className="h-auto justify-start gap-0 rounded-none p-0 flex-wrap">
-          {(Object.keys(TAB_LABELS) as FinanceTab[]).map((key) => (
-            <TabsTrigger key={key} value={key} className={TRIGGER}>
-              {TAB_LABELS[key]}
-              {key === "ledger" && props.pending.length > 0 && (
-                <span className="ml-1 rounded-full bg-amber-100 px-1.5 text-[11px] text-amber-800">{props.pending.length}</span>
-              )}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      <div>
+        <div className="border-b border-gray-200">
+          <TabsList variant="line" className="h-auto justify-start gap-0 rounded-none p-0 flex-wrap">
+            {(Object.keys(TAB_LABELS) as FinanceTab[]).map((key) => (
+              <TabsTrigger key={key} value={key} className={TRIGGER}>
+                {TAB_LABELS[key]}
+                {key === "ledger" && props.pending.length > 0 && (
+                  <span className="ml-1 rounded-full bg-amber-100 px-1.5 text-[11px] text-amber-800">{props.pending.length}</span>
+                )}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        {/* The period gets its own row under the tabs, so it lines up the same on every screen width. */}
         {PERIOD_TABS.includes(tab) && (
-          <label className="flex items-center gap-2 pb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-            {isLoading && <Loader2Icon className="size-3.5 animate-spin" aria-label="Loading" />}
-            Period
-            <NativeSelect value={period} onChange={(e) => setPeriod(e.target.value as PeriodKey)} size="sm" className="w-48 normal-case tracking-normal">
-              {PERIODS.map((option) => (
-                <NativeSelectOption key={option.key} value={option.key}>
-                  {option.label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </label>
+          <div className="mt-4">
+            {/* Keyed on the period, so the picker resets to what the server actually loaded after each change. */}
+            <PeriodPicker key={`${props.period}|${range.from}|${range.to}`} basePath="/finances" period={props.period} range={range} label={props.periodLabel} />
+          </div>
         )}
       </div>
 

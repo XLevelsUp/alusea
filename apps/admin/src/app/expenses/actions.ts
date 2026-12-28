@@ -348,12 +348,17 @@ export const deleteExpense = defineAction(async function deleteExpense(formData:
   if (!id) throw new ActionError('Expense is required')
 
   const supabase = await createClient()
-  const { error } = await supabase.from('expenses').delete().eq('id', id)
+  // The database decides who may delete what: an owner any expense, others only ones not yet approved.
+  const { data, error } = await supabase.from('expenses').delete().eq('id', id).select('id')
 
   if (error) throw new ActionError('Could not delete the expense: ' + error.message)
+  if (!data?.length) throw new ActionError('This expense could not be deleted. Only an owner can delete an approved expense.')
 
   revalidatePath('/expenses')
-  redirect('/expenses')
+  revalidatePath('/finances')
+  revalidatePath('/bank', 'layout')
+  // From the ledger the expense is deleted in place, so the page stays where it is; from the expense's own page it goes back to the list.
+  if (text(formData, 'stay') !== 'true') redirect('/expenses')
 })
 
 export const uploadReceipt = defineAction(async function uploadReceipt(formData: FormData) {

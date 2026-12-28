@@ -7,8 +7,8 @@ export const SOURCE_LABELS: Record<Source, string> = {
   invoice_payment: 'Client payment',
   expense: 'Expense',
   payroll: 'Payroll',
-  capital: 'Capital',
-  manual: 'Manual entry',
+  capital: "Owner's money",
+  manual: 'Other entry',
 }
 
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
@@ -38,7 +38,7 @@ export const CAPITAL_KINDS = [
   { value: 'other', label: 'Other' },
 ] as const
 
-export type PeriodKey = 'this_month' | 'last_month' | 'this_fy' | 'last_fy' | 'all'
+export type PeriodKey = 'this_month' | 'last_month' | 'this_fy' | 'last_fy' | 'all' | 'custom'
 
 export const PERIODS: { key: PeriodKey; label: string }[] = [
   { key: 'this_month', label: 'This month' },
@@ -46,7 +46,67 @@ export const PERIODS: { key: PeriodKey; label: string }[] = [
   { key: 'this_fy', label: 'This financial year' },
   { key: 'last_fy', label: 'Last financial year' },
   { key: 'all', label: 'All time' },
+  { key: 'custom', label: 'Custom dates…' },
 ]
+
+// The cookie that remembers the chosen period, so the Dashboard and Finances open on the same one.
+export const PERIOD_COOKIE = 'erp_period'
+
+export type ResolvedPeriod = { key: PeriodKey; range: { from: string | null; to: string | null }; label: string }
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+function isRealDate(value: string | undefined): value is string {
+  if (!value || !ISO_DATE.test(value)) return false
+  const date = new Date(`${value}T00:00:00`)
+  return !Number.isNaN(date.getTime()) && iso(date) === value
+}
+
+function dayLabel(value: string): string {
+  return new Date(`${value}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function monthLabel(value: string): string {
+  return new Date(`${value}T00:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
+}
+
+// Words for the period, shown beside every figure: "December 2026", "FY 2026–27", "1 Sep 2026 – 30 Nov 2026" or "All time".
+export function periodLabel(key: PeriodKey, range: { from: string | null; to: string | null }): string {
+  if (!range.from || !range.to) return 'All time'
+  if (key === 'this_month' || key === 'last_month') return monthLabel(range.from)
+  if (key === 'this_fy' || key === 'last_fy') {
+    const start = Number(range.from.slice(0, 4))
+    return `FY ${start}–${String(start + 1).slice(2)}`
+  }
+  return `${dayLabel(range.from)} – ${dayLabel(range.to)}`
+}
+
+// Reads the period from the address (period, from, to), falling back to the remembered cookie, then to the given default.
+// A custom range with a missing or impossible date, or one that ends before it starts, falls back the same way.
+export function resolvePeriod(
+  params: { period?: string; from?: string; to?: string },
+  remembered: string | undefined,
+  fallback: PeriodKey,
+  today: Date = new Date()
+): ResolvedPeriod {
+  const fromCookie = (remembered ?? '').split(':')
+  const source = params.period ? [params.period, params.from, params.to] : fromCookie
+  const [key, from, to] = source as [string | undefined, string | undefined, string | undefined]
+
+  if (key === 'custom' && isRealDate(from) && isRealDate(to) && from <= to) {
+    const range = { from, to }
+    return { key: 'custom', range, label: periodLabel('custom', range) }
+  }
+
+  const chosen = PERIODS.find((option) => option.key === key && option.key !== 'custom')?.key ?? fallback
+  const range = periodRange(chosen, today)
+  return { key: chosen, range, label: periodLabel(chosen, range) }
+}
+
+// The cookie value for a period: the key alone, or "custom:<from>:<to>".
+export function periodCookieValue(key: PeriodKey, from?: string | null, to?: string | null): string {
+  return key === 'custom' && from && to ? `custom:${from}:${to}` : key
+}
 
 function iso(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`

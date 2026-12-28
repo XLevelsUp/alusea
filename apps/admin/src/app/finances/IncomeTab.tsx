@@ -11,6 +11,9 @@ type Range = { from: string | null; to: string | null };
 
 type ClientIncome = { id: string; name: string; billed: number; collected: number; outstanding: number; lastInvoice: string | null };
 
+// The row for customer receipts that do not name a client, such as a card settlement.
+const NO_CLIENT = "no-client";
+
 export default function IncomeTab({
   ledger,
   invoices,
@@ -22,11 +25,12 @@ export default function IncomeTab({
   clients: PartyOption[];
   range: Range;
 }) {
-  // Billed counts invoices issued in the period; collected counts payments received in it; outstanding is today's unpaid balance.
+  // Billed counts invoices issued in the period; collected counts invoice payments and customer receipts received in it; outstanding is today's unpaid balance.
   const rows = useMemo(() => {
     const byClient = new Map<string, ClientIncome>(
       clients.map((client) => [client.id, { id: client.id, name: client.name, billed: 0, collected: 0, outstanding: 0, lastInvoice: null }])
     );
+    byClient.set(NO_CLIENT, { id: NO_CLIENT, name: "Customer receipts (no client named)", billed: 0, collected: 0, outstanding: 0, lastInvoice: null });
 
     for (const invoice of invoices) {
       const row = byClient.get(invoice.partyId);
@@ -37,9 +41,16 @@ export default function IncomeTab({
     }
 
     for (const entry of ledger) {
-      if (entry.source !== "invoice_payment" || !entry.partyId || !inRange(entry.entry_date, range)) continue;
-      const row = byClient.get(entry.partyId);
-      if (row) row.collected += entry.amount_paise;
+      if (!inRange(entry.entry_date, range)) continue;
+      if (entry.source === "invoice_payment" && entry.partyId) {
+        const row = byClient.get(entry.partyId);
+        if (row) row.collected += entry.amount_paise;
+      } else if (entry.customerReceipt) {
+        // A receipt for a client no longer in the list still counts, under the no-client row.
+        const key = entry.partyId && byClient.has(entry.partyId) ? entry.partyId : NO_CLIENT;
+        const row = byClient.get(key);
+        if (row) row.collected += entry.amount_paise;
+      }
     }
 
     return [...byClient.values()]
@@ -54,9 +65,9 @@ export default function IncomeTab({
   return (
     <div>
       <section aria-label="Client income totals" className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <Tile label="Billed" paise={billed} note="Invoices issued in the period" />
-        <Tile label="Collected" paise={collected} tone="good" note="Payments received in the period" />
-        <Tile label="Still owed" paise={outstanding} tone={outstanding > 0 ? "warn" : undefined} note="Unpaid balance as of today" />
+        <Tile label="Billed" info="The total of invoices issued in the period, including GST." paise={billed} note="Invoices issued in the period" />
+        <Tile label="Collected" info="Money customers paid in the period: payments against invoices plus customer receipts entered without an invoice." paise={collected} tone="good" note="Invoice payments and customer receipts in the period" />
+        <Tile label="Still owed" info="The unpaid part of every issued invoice, as of today." paise={outstanding} tone={outstanding > 0 ? "warn" : undefined} note="Unpaid balance as of today" />
       </section>
 
       <Section title="Income by client" description="Each client's billing and payments. Open a name for their full history.">
@@ -78,9 +89,13 @@ export default function IncomeTab({
                 {rows.map((row) => (
                   <tr key={row.id} className="hover:bg-gray-50/50 transition-colors">
                     <td className="p-4">
-                      <Link href={`/parties/${row.id}`} className="text-sm font-medium text-gray-900 hover:text-[#A67C52]">
-                        {row.name}
-                      </Link>
+                      {row.id === NO_CLIENT ? (
+                        <span className="text-sm font-medium text-gray-900">{row.name}</span>
+                      ) : (
+                        <Link href={`/parties/${row.id}`} className="text-sm font-medium text-gray-900 hover:text-[#A67C52]">
+                          {row.name}
+                        </Link>
+                      )}
                     </td>
                     <td className="p-4 text-sm text-right font-semibold text-gray-900">{formatPaise(row.billed)}</td>
                     <td className="p-4 text-sm text-right text-green-700">{formatPaise(row.collected)}</td>

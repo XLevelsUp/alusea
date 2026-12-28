@@ -174,7 +174,7 @@ export function CapitalForm({ initialData }: { initialData?: CapitalRow }) {
         </div>
         <TextareaField label="Notes" name="notes" rows={2} defaultValue={initialData?.notes} placeholder="Terms of a loan, what the money is for…" />
         <FormError error={error} />
-        <FormActions isPending={isPending} submitLabel={initialData ? "Save Changes" : "Record Capital"} />
+        <FormActions isPending={isPending} submitLabel={initialData ? "Save Changes" : "Add Owner's Money"} />
       </FieldGroup>
     </form>
   );

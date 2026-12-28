@@ -19,8 +19,8 @@ export type DashboardData = {
   products: number
   // Unpaid balance on issued invoices as of today, and how many invoices it is spread over.
   outstanding: { paise: number; count: number }
-  // All three include GST, so billed and spent compare directly with money actually received.
-  thisMonth: { billedPaise: number; collectedPaise: number; spentPaise: number }
+  // The chosen period's money. All three include GST, so billed and spent compare directly with money actually received.
+  period: { billedPaise: number; collectedPaise: number; spentPaise: number }
   waiting: WaitingItem[]
 }
 
@@ -28,14 +28,27 @@ export function currentPeriodMonth(): string {
   return `${todayInIndia().slice(0, 8)}01`
 }
 
-export async function loadDashboard(): Promise<DashboardData> {
+type Range = { from: string | null; to: string | null }
+
+// Adds the period's date limits to a query on the given date column; an open end means no limit.
+function within<Q extends { gte: (column: string, value: string) => Q; lte: (column: string, value: string) => Q }>(query: Q, column: string, range: Range): Q {
+  const fromApplied = range.from ? query.gte(column, range.from) : query
+  return range.to ? fromApplied.lte(column, range.to) : fromApplied
+}
+
+const sum = (rows: { [key: string]: unknown }[] | null, field: string) => (rows ?? []).reduce((total, row) => total + Number(row[field] ?? 0), 0)
+
+// Loads the dashboard for any period: billed, collected and spent are added up from the records dated inside it.
+export async function loadDashboard(range: Range): Promise<DashboardData> {
   const supabase = await createClient()
   const count = { count: 'exact' as const, head: true }
-  const month = currentPeriodMonth()
 
   const [
-    pnl,
-    collections,
+    billed,
+    payments,
+    receipts,
+    spentExpenses,
+    payrollRuns,
     clients,
     vendors,
     products,
@@ -47,8 +60,18 @@ export async function loadDashboard(): Promise<DashboardData> {
     approvedRuns,
     unpaid,
   ] = await Promise.all([
-    supabase.from('profit_and_loss_monthly').select('*').eq('period_month', month).maybeSingle(),
-    supabase.from('collections_monthly').select('collected_paise').eq('period_month', month).maybeSingle(),
+    // Billed: invoices issued in the period, with GST. Customer receipts are money collected, not billed.
+    fetchAll((first, last) => within(supabase.from('invoice_balances').select('invoice_id, total_paise').eq('status', 'issued'), 'issue_date', range).order('invoice_id').range(first, last)),
+    // Collected: invoice payments plus customer receipts without an invoice, received in the period.
+    fetchAll((first, last) => within(supabase.from('payments').select('id, amount_paise'), 'paid_on', range).order('id').range(first, last)),
+    fetchAll((first, last) =>
+      within(supabase.from('ledger_entries').select('id, amount_paise').eq('status', 'approved').eq('category', 'customer_receipt').eq('direction', 'in'), 'entry_date', range)
+        .order('id')
+        .range(first, last)
+    ),
+    // Spent: approved expenses (with GST) dated in the period, plus approved or paid payroll for months starting in it.
+    fetchAll((first, last) => within(supabase.from('expenses').select('id, amount_paise').eq('status', 'approved'), 'spent_on', range).order('id').range(first, last)),
+    fetchAll((first, last) => within(supabase.from('payroll_runs').select('id, total_net_paise').in('status', ['approved', 'paid']), 'period_month', range).order('id').range(first, last)),
     supabase.from('parties').select('id', count).eq('is_client', true).eq('is_active', true),
     supabase.from('parties').select('id', count).eq('is_vendor', true).eq('is_active', true),
     supabase.from('products').select('id', count),
@@ -72,10 +95,10 @@ export async function loadDashboard(): Promise<DashboardData> {
     vendors: vendors.count ?? 0,
     products: products.count ?? 0,
     outstanding: { paise: unpaid.data.reduce((sum, row) => sum + row.balance_paise, 0), count: unpaid.data.length },
-    thisMonth: {
-      billedPaise: (pnl.data?.revenue_paise ?? 0) + (pnl.data?.output_tax_paise ?? 0),
-      collectedPaise: collections.data?.collected_paise ?? 0,
-      spentPaise: (pnl.data?.expenses_paise ?? 0) + (pnl.data?.input_tax_paise ?? 0) + (pnl.data?.payroll_paise ?? 0),
+    period: {
+      billedPaise: sum(billed.data, 'total_paise'),
+      collectedPaise: sum(payments.data, 'amount_paise') + sum(receipts.data, 'amount_paise'),
+      spentPaise: sum(spentExpenses.data, 'amount_paise') + sum(payrollRuns.data, 'total_net_paise'),
     },
     waiting: [
       {

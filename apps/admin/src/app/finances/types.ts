@@ -22,6 +22,8 @@ export type LedgerRow = {
   claimable: boolean
   // The GST claim tick: true once the input credit on this purchase has been claimed.
   gstClaim: boolean
+  // A manual entry recording money from a customer without an invoice; it counts as client income.
+  customerReceipt: boolean
 }
 
 export type PendingEntry = {

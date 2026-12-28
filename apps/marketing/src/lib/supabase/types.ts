@@ -1471,6 +1471,15 @@ export type Database = {
           input_tax_paise: number
           payroll_paise: number
           profit_paise: number
+          receipts_paise: number
+        }
+        Relationships: []
+      }
+      customer_receipts_monthly: {
+        Row: {
+          period_month: string
+          receipt_count: number
+          receipts_paise: number
         }
         Relationships: []
       }
@@ -1561,6 +1570,7 @@ export type Database = {
           client_expense_paise: number
           vendor_expense_count: number
           vendor_expense_paise: number
+          receipts_paise: number
         }
         Relationships: []
       }

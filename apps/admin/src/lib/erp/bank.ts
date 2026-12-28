@@ -15,11 +15,11 @@ export type MatchKind = 'expense' | 'capital' | 'ledger' | 'payment' | 'transfer
 
 export const MATCH_LABELS: Record<MatchKind, string> = {
   expense: 'Expense',
-  capital: 'Capital',
+  capital: "Owner's money",
   ledger: 'Ledger entry',
   payment: 'Client payment',
   transfer: 'Transfer',
-  unmatched: 'Not matched',
+  unmatched: 'Needs attention',
 }
 
 type Matchable = {

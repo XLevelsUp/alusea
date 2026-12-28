@@ -57,7 +57,8 @@ export default function AnalyticsTab({
     const spent = expenses.filter((row) => inRange(row.spent_on, range));
     return {
       expenseCategory: sumBy(spent, (row) => row.categoryName),
-      incomeClient: sumBy(moved.filter((row) => row.source === "invoice_payment"), (row) => row.partyName || "Client not recorded"),
+      // Client income is invoice payments plus customer receipts that had no invoice.
+      incomeClient: sumBy(moved.filter((row) => row.source === "invoice_payment" || row.customerReceipt), (row) => row.partyName || "Client not recorded"),
       paymentMode: sumBy(moved.filter((row) => row.method), (row) => PAYMENT_METHOD_LABELS[row.method ?? ""] ?? "Other"),
       movementType: sumBy(moved, (row) => SOURCE_LABELS[row.source]),
     };
@@ -135,7 +136,7 @@ export default function AnalyticsTab({
 
       <Section
         title="Profit and loss"
-        description="Revenue is net of GST charged, expenses net of GST paid, so neither counts tax as income or cost."
+        description="Revenue is invoiced sales net of GST charged, plus customer receipts without an invoice in full; expenses are net of GST paid."
         action={<ExportButton report="pnl" />}
       >
         {pnl.length === 0 ? (

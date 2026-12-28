@@ -5,6 +5,7 @@ import { ActionError, defineAction } from '@/lib/actions'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { assertRole } from '@/lib/auth/session'
+import { isOwnerLevel } from '@/lib/auth/roles'
 import { createClient } from '@/lib/supabase/server'
 import { parseRupeesToPaise } from '@/lib/erp/money'
 import { todayInIndia } from '@/lib/erp/dates'
@@ -325,17 +326,23 @@ export const regeneratePayslips = defineAction(async function regeneratePayslips
   revalidatePath(`/payroll/${runId}`)
 })
 
+// HR deletes draft runs only; an owner can delete a run in any status, to remove one entered by mistake.
 export const deletePayrollRun = defineAction(async function deletePayrollRun(formData: FormData) {
-  await assertRole(...HR)
+  const profile = await assertRole(...HR)
 
   const runId = text(formData, 'run_id')
   if (!runId) throw new ActionError('Payroll run is required')
 
   const supabase = await createClient()
-  const { error } = await supabase.from('payroll_runs').delete().eq('id', runId).eq('status', 'draft')
+  const query = supabase.from('payroll_runs').delete().eq('id', runId)
+  const { data, error } = await (isOwnerLevel(profile.role) ? query : query.eq('status', 'draft')).select('id')
 
   if (error) throw new ActionError('Could not delete the run: ' + error.message)
+  if (!data?.length) throw new ActionError('This run could not be deleted. Only an owner can delete an approved or paid run.')
 
   revalidatePath('/payroll')
-  redirect('/payroll')
+  revalidatePath('/finances')
+  revalidatePath('/dashboard')
+  // From the ledger the run is deleted in place; from the run's own page it goes back to the payroll list.
+  if (text(formData, 'stay') !== 'true') redirect('/payroll')
 })

@@ -9,7 +9,10 @@ import { formatPaise } from "@/lib/erp/money";
 import type { ExpenseStatus } from "@/lib/supabase/types";
 import { EXPENSE_STATUS_LABELS, SETTLEMENT, settlementOf } from "@/lib/erp/expenses";
 import { fetchAll } from "@/lib/erp/fetchAll";
-import { SelectField, TextField } from "@/components/form-fields";
+import { cookies } from "next/headers";
+import PeriodPicker from "@/components/PeriodPicker";
+import { PERIOD_COOKIE, resolvePeriod, type ResolvedPeriod } from "@/lib/erp/finance";
+import { SelectField } from "@/components/form-fields";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import Pagination, { PAGE_SIZE } from "@/components/Pagination";
 import SortHeader from "@/components/SortHeader";
@@ -36,7 +39,7 @@ function firstOfMonth(): string {
 }
 
 export default async function ExpensesPage(props: {
-  searchParams: Promise<{ status?: string; category?: string; client?: string; payment?: string; from?: string; to?: string; page?: string; sort?: string; dir?: string }>;
+  searchParams: Promise<{ status?: string; category?: string; client?: string; payment?: string; period?: string; from?: string; to?: string; page?: string; sort?: string; dir?: string }>;
 }) {
   const profile = await requireProfile();
   const searchParams = await props.searchParams;
@@ -45,9 +48,19 @@ export default async function ExpensesPage(props: {
   const categoryId = searchParams?.category ?? "";
   const clientId = searchParams?.client ?? "";
   const payment = searchParams?.payment ?? "all";
-  // A client's history is the point of the client filter, so it starts from the beginning rather than this month.
-  const from = searchParams?.from ?? (clientId ? "2000-01-01" : firstOfMonth());
-  const to = searchParams?.to ?? todayInIndia();
+  // The period, as on the Dashboard and Finances: a chosen period, else From–To dates in the address (links from the dashboard use these),
+  // else all time for a client's history, else the period last chosen anywhere, else this month.
+  const today = new Date(`${todayInIndia()}T00:00:00`);
+  const remembered = (await cookies()).get(PERIOD_COOKIE)?.value;
+  const period: ResolvedPeriod = searchParams?.period
+    ? resolvePeriod(searchParams, undefined, "this_month", today)
+    : searchParams?.from || searchParams?.to
+      ? resolvePeriod({ period: "custom", from: searchParams.from ?? firstOfMonth(), to: searchParams.to ?? todayInIndia() }, undefined, "this_month", today)
+      : clientId
+        ? resolvePeriod({ period: "all" }, undefined, "all", today)
+        : resolvePeriod({}, remembered ? decodeURIComponent(remembered) : undefined, "this_month", today);
+  const from = period.range.from ?? "2000-01-01";
+  const to = period.range.to ?? "2999-12-31";
 
   const supabase = await createClient();
 
@@ -98,7 +111,9 @@ export default async function ExpensesPage(props: {
       sort === "amount" ? a.amount_paise - b.amount_paise : sort === "description" ? a.description.localeCompare(b.description, "en-IN") : a.spent_on.localeCompare(b.spent_on);
     return dir === "asc" ? order : -order;
   });
-  const filterParams = { from, to, status, payment, ...(categoryId ? { category: categoryId } : {}), ...(clientId ? { client: clientId } : {}) };
+  // Sorting and paging keep the period as chosen, so "This month" stays this month rather than turning into fixed dates.
+  const periodParams: Record<string, string> = period.key === "custom" ? { period: "custom", from, to } : { period: period.key };
+  const filterParams = { ...periodParams, status, payment, ...(categoryId ? { category: categoryId } : {}), ...(clientId ? { client: clientId } : {}) };
   // Clicking the sorted column flips it; another column starts A to Z for text and largest or newest first otherwise.
   const sortHref = (key: (typeof SORTS)[number]) =>
     `/expenses?${new URLSearchParams({ ...filterParams, sort: key, dir: sort === key ? (dir === "asc" ? "desc" : "asc") : key === "description" ? "asc" : "desc" })}`;
@@ -160,9 +175,14 @@ export default async function ExpensesPage(props: {
         </div>
       </div>
 
+      <div className="mb-6">
+        {/* Keyed on the period, so the picker resets to what the server actually loaded after each change. */}
+        <PeriodPicker key={`${period.key}|${period.range.from}|${period.range.to}`} basePath="/expenses" period={period.key} range={period.range} label={period.label} />
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-          <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">Approved in range</p>
+          <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">Approved · {period.label}</p>
           <p className="text-2xl font-bold text-matte-black">{formatPaise(approvedTotal)}</p>
         </div>
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
@@ -206,9 +226,11 @@ export default async function ExpensesPage(props: {
       <AutoFilterForm className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 pb-3 mb-6" action="/expenses">
         <input type="hidden" name="sort" value={sort} />
         <input type="hidden" name="dir" value={dir} />
+        {/* The period is chosen above; these carry it along when another filter changes. */}
+        {Object.entries(periodParams).map(([key, value]) => (
+          <input key={key} type="hidden" name={key} value={value} />
+        ))}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-          <TextField label="From" name="from" type="date" defaultValue={from} />
-          <TextField label="To" name="to" type="date" defaultValue={to} />
           <SelectField label="Category" name="category" defaultValue={categoryId}>
             <NativeSelectOption value="">All categories</NativeSelectOption>
             {categories?.map((category) => (

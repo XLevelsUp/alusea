@@ -145,6 +145,7 @@ export default async function PayrollRunPage({ params }: { params: Promise<{ id:
           runId={id}
           status={run.status}
           canWrite={canWrite}
+          canDeleteAny={isOwnerLevel(profile.role)}
           markPaid={markPayrollPaid}
           regenerate={regeneratePayslips}
           remove={deletePayrollRun}

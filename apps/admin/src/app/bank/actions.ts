@@ -8,6 +8,7 @@ import { parseRupeesToPaise } from '@/lib/erp/money'
 import { createClient } from '@/lib/supabase/server'
 import { BANK_ACCOUNT_TYPES, MATCH_FIELDS, type MatchField } from '@/lib/erp/bank'
 import { LEDGER_CATEGORIES } from '@/lib/erp/finance'
+import { lineFingerprint } from '@/lib/erp/bankImport'
 import type { BankAccountType, LedgerCategory } from '@/lib/supabase/types'
 
 // Bank data is changed by owners and developers only; accounts can read it but every action here refuses them.
@@ -256,6 +257,80 @@ export const matchBankLine = defineAction(async function matchBankLine(formData:
     if (backError) throw new ActionError('Could not match the other side of the transfer: ' + backError.message)
   }
   done(accountId)
+})
+
+// ============================================================
+// STATEMENT IMPORT
+// ============================================================
+const MAX_IMPORT_LINES = 3000
+
+// Adds the lines read from an uploaded statement, as unmatched lines, after the ones already on the account.
+// Every line is checked again here, and a line already on the account (same date, amount and reference) is skipped, so an overlapping statement can be uploaded safely.
+export const importBankLines = defineAction(async function importBankLines(formData: FormData) {
+  const profile = await assertRole(...BANK_WRITERS)
+  const accountId = text(formData, 'account_id')
+  if (!accountId) throw new ActionError('Account is required')
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text(formData, 'lines') || '[]')
+  } catch {
+    throw new ActionError('The statement lines could not be read. Upload the file again.')
+  }
+  if (!Array.isArray(parsed) || parsed.length === 0) throw new ActionError('There are no lines to import.')
+  if (parsed.length > MAX_IMPORT_LINES) throw new ActionError(`A statement can have at most ${MAX_IMPORT_LINES} lines; split it into smaller periods.`)
+
+  const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+  const whole = (value: unknown) => (typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : -1)
+  const lines = parsed.map((raw, index) => {
+    const row = raw as Record<string, unknown>
+    const debit = whole(row.debit_paise)
+    const credit = whole(row.credit_paise)
+    if (!isDate(row.txn_date) || debit < 0 || credit < 0 || (debit > 0) === (credit > 0)) {
+      throw new ActionError(`Line ${index + 1} has a wrong date or amount. Check the column choices and try again.`)
+    }
+    const balance = row.statement_balance_paise
+    return {
+      txn_date: row.txn_date,
+      value_date: isDate(row.value_date) ? row.value_date : null,
+      description: String(row.description ?? '').trim().slice(0, 500) || 'Bank line',
+      reference: String(row.reference ?? '').trim().slice(0, 120),
+      cheque_number: String(row.cheque_number ?? '').trim().slice(0, 40),
+      debit_paise: debit,
+      credit_paise: credit,
+      statement_balance_paise: typeof balance === 'number' && Number.isInteger(balance) ? balance : null,
+    }
+  })
+
+  const supabase = await createClient()
+  const { data: existing, error: readError } = await supabase
+    .from('bank_transactions')
+    .select('txn_date, debit_paise, credit_paise, reference, description')
+    .eq('account_id', accountId)
+    .limit(20000)
+  if (readError) throw new ActionError('Could not read the account: ' + readError.message)
+
+  const seen = new Set((existing ?? []).map(lineFingerprint))
+  const fresh = lines.filter((line) => {
+    const key = lineFingerprint(line)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  const duplicates = lines.length - fresh.length
+  if (fresh.length === 0) {
+    done(accountId)
+    return { imported: 0, duplicates }
+  }
+
+  // Lines keep the statement's order: oldest first, then as printed, numbered after the account's last line.
+  let lineNo = await nextLineNo(supabase, accountId)
+  const rows = fresh.map((line) => ({ ...line, account_id: accountId, line_no: lineNo++, created_by: profile.id }))
+  const { error } = await supabase.from('bank_transactions').insert(rows)
+  if (error) throw new ActionError('Could not import the statement: ' + error.message)
+
+  done(accountId)
+  return { imported: rows.length, duplicates }
 })
 
 // Deletes the statement line only; an expense or receipt it was matched to stays in the ERP.
