@@ -1,6 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
+import { Trash2Icon } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { FormError } from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ export default function RunActions({
   runId,
   status,
   canWrite,
+  canDeleteAny = false,
   markPaid,
   regenerate,
   remove,
@@ -19,6 +21,8 @@ export default function RunActions({
   runId: string;
   status: PayrollRunStatus;
   canWrite: boolean;
+  // Owners can delete an approved or paid run too.
+  canDeleteAny?: boolean;
   markPaid: Action;
   regenerate: Action;
   remove: Action;
@@ -48,19 +52,24 @@ export default function RunActions({
 
   async function onDelete() {
     const ok = await confirm({
-      title: "Delete this draft run?",
-      description: "Everything entered in it is removed. This cannot be undone.",
+      title: status === "draft" ? "Delete this draft run?" : `Delete this ${status} payroll run?`,
+      description:
+        status === "draft"
+          ? "Everything entered in it is removed. This cannot be undone."
+          : "The run and all its payslips are removed from payroll and every report. Only do this if the run was entered by mistake. This cannot be undone.",
       confirmLabel: "Delete run",
       cancelLabel: "Keep it",
     });
-    if (ok) run(remove, "Draft run deleted");
+    if (ok) run(remove, "Payroll run deleted");
   }
 
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        {status === "draft" && (
+        {/* HR can delete a draft; an owner can delete a run in any status. */}
+        {(status === "draft" || canDeleteAny) && (
           <Button type="button" size="lg" variant="destructive" disabled={isPending} onClick={onDelete}>
+            <Trash2Icon aria-hidden="true" />
             Delete Run
           </Button>
         )}

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import InfoTip from "@/components/InfoTip";
 import { formatPaise } from "@/lib/erp/money";
 
 export const TH = "p-4 text-xs font-semibold text-gray-500 uppercase tracking-wider";
@@ -10,13 +11,29 @@ export function formatDate(value: string): string {
   return new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-export function Tile({ label, paise, note, tone }: { label: string; paise: number; note?: string; tone?: "good" | "bad" | "warn" }) {
+export function Tile({
+  label,
+  paise,
+  note,
+  tone,
+  info,
+}: {
+  label: string;
+  paise: number;
+  note?: string;
+  tone?: "good" | "bad" | "warn";
+  // One plain sentence on what the figure counts, behind an ⓘ beside the label.
+  info?: string;
+}) {
   const colour =
     tone === "good" ? "text-green-700" : tone === "bad" ? "text-red-600" : tone === "warn" ? "text-amber-700" : "text-matte-black";
   return (
     <Card>
       <CardContent>
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+        <p className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {label}
+          {info && <InfoTip label={label}>{info}</InfoTip>}
+        </p>
         <p className={`mt-2 text-2xl font-bold ${colour}`}>{formatPaise(paise)}</p>
         {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
       </CardContent>

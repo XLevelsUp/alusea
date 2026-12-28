@@ -116,6 +116,7 @@ export default async function BankAccountPage(props: { params: Promise<{ id: str
       .map((row) => ({
         value: `expense_id:${row.id}`,
         label: `Expense: ${row.description}`,
+        date: row.spent_on,
         detail: `${formatDate(row.spent_on)} · ${formatPaise(row.amount_paise)}`,
         direction: "out" as const,
         amount_paise: row.amount_paise,
@@ -125,6 +126,7 @@ export default async function BankAccountPage(props: { params: Promise<{ id: str
       .map((row) => ({
         value: `capital_inflow_id:${row.id}`,
         label: `Capital from ${row.source}`,
+        date: row.received_on,
         detail: `${formatDate(row.received_on)} · ${formatPaise(row.amount_paise)}`,
         direction: "in" as const,
         amount_paise: row.amount_paise,
@@ -134,6 +136,7 @@ export default async function BankAccountPage(props: { params: Promise<{ id: str
       .map((row) => ({
         value: `ledger_entry_id:${row.id}`,
         label: `${ledgerLabel(row.category)}: ${row.description}`,
+        date: row.entry_date,
         detail: `${formatDate(row.entry_date)} · ${formatPaise(row.amount_paise)}`,
         direction: row.direction,
         amount_paise: row.amount_paise,
@@ -143,6 +146,7 @@ export default async function BankAccountPage(props: { params: Promise<{ id: str
       .map((row) => ({
         value: `payment_id:${row.id}`,
         label: `Payment for ${invoiceById.get(row.invoice_id)?.invoice_number ?? "invoice"}`,
+        date: row.paid_on,
         detail: `${formatDate(row.paid_on)} · ${formatPaise(row.amount_paise)}`,
         direction: "in" as const,
         amount_paise: row.amount_paise,
@@ -153,6 +157,7 @@ export default async function BankAccountPage(props: { params: Promise<{ id: str
       .map((row) => ({
         value: `transfer_id:${row.id}`,
         label: `Transfer ${row.debit_paise > 0 ? "from" : "to"} ${accountName.get(row.account_id) ?? "another account"}: ${row.description}`,
+        date: row.txn_date,
         detail: `${formatDate(row.txn_date)} · ${formatPaise(row.debit_paise || row.credit_paise)}`,
         // Money out of the other account is money into this one.
         direction: row.debit_paise > 0 ? ("in" as const) : ("out" as const),

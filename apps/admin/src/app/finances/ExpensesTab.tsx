@@ -74,8 +74,8 @@ export default function ExpensesTab({
       </div>
 
       <section aria-label="Expense totals" className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-        <Tile label="Approved spend" paise={total} tone="bad" note={`${inPeriod.length} approved expenses in the period`} />
-        <Tile label="Owed to people" paise={owedTotal} tone={owedTotal > 0 ? "warn" : undefined} note={`${owed.length} waiting to be paid back`} />
+        <Tile label="Approved spend" info="Approved expenses dated in the period, including GST. Expenses still waiting for approval are not counted yet." paise={total} tone="bad" note={`${inPeriod.length} approved expenses in the period`} />
+        <Tile label="Owed to people" info="Approved expenses someone paid personally and has not been paid back for yet." paise={owedTotal} tone={owedTotal > 0 ? "warn" : undefined} note={`${owed.length} waiting to be paid back`} />
       </section>
 
       {followUps.length > 0 && (

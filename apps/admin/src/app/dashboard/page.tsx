@@ -5,9 +5,13 @@ import { FormDialog } from "@/components/FormDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/session";
-import { currentPeriodMonth, loadDashboard } from "@/lib/erp/dashboard";
+import { cookies } from "next/headers";
+import InfoTip from "@/components/InfoTip";
+import PeriodPicker from "@/components/PeriodPicker";
+import { loadDashboard } from "@/lib/erp/dashboard";
+import { todayInIndia } from "@/lib/erp/dates";
+import { PERIOD_COOKIE, resolvePeriod } from "@/lib/erp/finance";
 import { formatPaise } from "@/lib/erp/money";
-import { formatPeriod } from "@/lib/erp/payroll";
 import PartyForm from "@/app/parties/PartyForm";
 import { addParty, updateParty } from "@/app/parties/actions";
 
@@ -52,9 +56,13 @@ function StatTile({ label, value, display, icon: Icon, href, note, tone }: Tile)
   );
 }
 
-export default async function DashboardPage() {
+export default async function DashboardPage(props: { searchParams: Promise<{ period?: string; from?: string; to?: string }> }) {
   const profile = await requireRole("owner", "accounts");
-  const data = await loadDashboard();
+  // The same period as Finances: from the address, else the one last chosen in either page, else this month.
+  const remembered = (await cookies()).get(PERIOD_COOKIE)?.value;
+  const today = new Date(`${todayInIndia()}T00:00:00`);
+  const period = resolvePeriod(await props.searchParams, remembered ? decodeURIComponent(remembered) : undefined, "this_month", today);
+  const data = await loadDashboard(period.range);
 
   const tiles: Tile[] = [
     {
@@ -71,9 +79,24 @@ export default async function DashboardPage() {
   ];
 
   const money = [
-    { label: "Billed", paise: data.thisMonth.billedPaise, note: "Invoices issued this month" },
-    { label: "Collected", paise: data.thisMonth.collectedPaise, note: "Payments received this month" },
-    { label: "Spent", paise: data.thisMonth.spentPaise, note: "Approved expenses plus payroll" },
+    {
+      label: "Billed",
+      paise: data.period.billedPaise,
+      note: "Invoices issued",
+      info: "The total of every invoice issued in this period, including GST. Customer money received without an invoice is not billed, so it is not counted here.",
+    },
+    {
+      label: "Collected",
+      paise: data.period.collectedPaise,
+      note: "Money received from customers",
+      info: "Money customers paid in this period: payments against invoices plus customer receipts entered without an invoice. Owner's money and transfers between your own bank accounts are not included.",
+    },
+    {
+      label: "Spent",
+      paise: data.period.spentPaise,
+      note: "Approved expenses plus payroll",
+      info: "Approved expenses dated in this period, including GST, plus approved or paid payroll for months in this period. Owner withdrawals and transfers between your own bank accounts are not spending, so they are not included.",
+    },
   ];
 
   const waiting = data.waiting.filter((item) => item.count > 0);
@@ -118,19 +141,26 @@ export default async function DashboardPage() {
       </nav>
 
       <Card className="mb-8">
-        <CardHeader className="border-b">
-          <CardTitle className="text-sm font-bold uppercase tracking-wider text-matte-black">
-            This month · {formatPeriod(currentPeriodMonth())}
-          </CardTitle>
-          <CardDescription className="text-xs">All three include GST, so they compare like for like.</CardDescription>
+        <CardHeader className="border-b flex flex-row flex-wrap items-start justify-between gap-4">
+          <div>
+            <CardTitle className="text-sm font-bold uppercase tracking-wider text-matte-black">Money · {period.label}</CardTitle>
+            <CardDescription className="text-xs mt-1">All three include GST, so they compare like for like. Change the period to see any month or dates.</CardDescription>
+          </div>
+          {/* Keyed on the period, so the picker resets to what the server actually loaded after each change. */}
+          <PeriodPicker key={`${period.key}|${period.range.from}|${period.range.to}`} basePath="/dashboard" period={period.key} range={period.range} label={period.label} />
         </CardHeader>
         <CardContent>
           <dl className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             {money.map((figure) => (
               <div key={figure.label}>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{figure.label}</dt>
+                <dt className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {figure.label}
+                  <InfoTip label={figure.label}>{figure.info}</InfoTip>
+                </dt>
                 <dd className="mt-1 text-2xl font-bold text-matte-black">{formatPaise(figure.paise)}</dd>
-                <dd className="text-xs text-muted-foreground mt-1">{figure.note}</dd>
+                <dd className="text-xs text-muted-foreground mt-1">
+                  {figure.note} · {period.label}
+                </dd>
               </div>
             ))}
           </dl>

@@ -25,12 +25,12 @@ export default function CapitalTab({ capital, canEdit }: { capital: CapitalRow[]
       {canEdit && (
         <div className="flex justify-end mb-4">
           <FormDialog
-            title="Record capital"
+            title="Add owner's money"
             description="Money put into the business: owner capital, a loan or an investment."
             trigger={
               <Button type="button" variant="brand">
                 <PlusIcon aria-hidden="true" />
-                Record Capital
+                Add Owner&apos;s Money
               </Button>
             }
           >
@@ -40,7 +40,7 @@ export default function CapitalTab({ capital, canEdit }: { capital: CapitalRow[]
       )}
 
       <section aria-label="Capital totals" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <Tile label="Total capital in" paise={total} tone="good" note={`${capital.length} entries, all time`} />
+        <Tile label="Total owner's money in" info="All money the owner or investors put into the business, since the start. It is not income, so it is not in profit." paise={total} tone="good" note={`${capital.length} entries, all time`} />
         {byKind.map((kind) => (
           <Tile key={kind.value} label={kind.label} paise={kind.paise} />
         ))}

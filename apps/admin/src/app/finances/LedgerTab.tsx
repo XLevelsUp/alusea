@@ -3,7 +3,7 @@
 import { toast } from "sonner";
 import { useMemo } from "react";
 import Link from "next/link";
-import { CheckIcon, DownloadIcon, PlusIcon, XIcon } from "lucide-react";
+import { CheckIcon, DownloadIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { FormDialog } from "@/components/FormDialog";
 import Pagination from "@/components/Pagination";
@@ -18,7 +18,9 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { LEDGER_CATEGORIES, SOURCE_LABELS, inRange, totals, withRunningBalance, type Source } from "@/lib/erp/finance";
 import { formatPaise, paiseToRupeeString } from "@/lib/erp/money";
 import { deletePayment } from "@/app/invoices/actions";
-import { approveLedgerEntry, deleteLedgerEntry, toggleGstClaim } from "./actions";
+import { deleteExpense } from "@/app/expenses/actions";
+import { deletePayrollRun } from "@/app/payroll/actions";
+import { approveLedgerEntry, deleteCapitalInflow, deleteLedgerEntry, toggleGstClaim } from "./actions";
 import { LedgerEntryForm, PaymentForm } from "./LedgerForms";
 import { Empty, Section, TH, downloadCsv, formatDate } from "./parts";
 import type { InvoiceRow, LedgerRow, PartyOption, PendingEntry } from "./types";
@@ -91,22 +93,38 @@ export default function LedgerTab({
     );
   }
 
+  // Every kind of line can be deleted from here; each one says what else changes before it goes.
+  const DELETE_WARNINGS: Record<LedgerRow["source"], string> = {
+    invoice_payment: "The invoice's unpaid balance goes back up by this amount.",
+    expense: "The expense and its receipts are removed from every report. If a bank line was matched to it, that line will show as needing attention.",
+    payroll: "The whole payroll run and all its payslips are removed, not just this line.",
+    capital: "The owner's money-in entry is removed from every report.",
+    manual: "The entry is removed from every report.",
+  };
+
   async function removeRow(row: LedgerRow) {
     const ok = await confirm({
-      title: row.source === "invoice_payment" ? `Remove the ${formatPaise(row.amount_paise)} payment?` : "Delete this entry?",
-      description:
-        row.source === "invoice_payment"
-          ? "The invoice's outstanding balance goes back up by this amount."
-          : "It is removed from the ledger permanently.",
-      confirmLabel: "Remove",
+      title: `Delete “${row.description}” (${formatPaise(row.amount_paise)})?`,
+      description: `${DELETE_WARNINGS[row.source]} This cannot be undone.`,
+      confirmLabel: "Delete",
     });
     if (!ok) return;
 
+    const formData = new FormData();
     if (row.source === "invoice_payment") {
-      const formData = new FormData();
       formData.set("id", row.recordId);
       formData.set("invoice_id", row.parentId ?? "");
-      run(deletePayment, formData).then(say("Payment removed"));
+      run(deletePayment, formData).then(say("Payment deleted"));
+    } else if (row.source === "expense") {
+      formData.set("id", row.recordId);
+      formData.set("stay", "true");
+      run(deleteExpense, formData).then(say("Expense deleted"));
+    } else if (row.source === "payroll") {
+      formData.set("run_id", row.recordId);
+      formData.set("stay", "true");
+      run(deletePayrollRun, formData).then(say("Payroll run deleted"));
+    } else if (row.source === "capital") {
+      run(deleteCapitalInflow, row.recordId).then(say("Entry deleted"));
     } else {
       run(deleteLedgerEntry, row.recordId).then(say("Entry deleted"));
     }
@@ -234,7 +252,7 @@ export default function LedgerTab({
       </Card>
 
       <Section
-        title="General ledger"
+        title="All money in & out"
         description={`${visible.length} movements · in ${formatPaise(sum.inPaise)} · out ${formatPaise(sum.outPaise)}`}
       >
         {visible.length === 0 ? (
@@ -310,19 +328,18 @@ export default function LedgerTab({
                     </td>
                     {canEdit && (
                       <td className="p-4 text-right">
-                        {(row.source === "invoice_payment" || row.source === "manual") && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            disabled={isPending}
-                            aria-label={`Remove ${row.description}`}
-                            onClick={() => removeRow(row)}
-                            className="text-gray-500 hover:text-destructive"
-                          >
-                            <XIcon />
-                          </Button>
-                        )}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={isPending}
+                          aria-label={`Delete ${row.description}`}
+                          onClick={() => removeRow(row)}
+                          className="border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800"
+                        >
+                          <Trash2Icon aria-hidden="true" />
+                          Delete
+                        </Button>
                       </td>
                     )}
                   </tr>

@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { loadExpenseFormData } from "@/lib/erp/expenseFormData";
 import { todayInIndia } from "@/lib/erp/dates";
 import { fetchAll } from "@/lib/erp/fetchAll";
-import { PERIODS, earliestNeeded, periodRange } from "@/lib/erp/finance";
+import { cookies } from "next/headers";
+import { PERIOD_COOKIE, earliestNeeded, resolvePeriod } from "@/lib/erp/finance";
 import { settlementOf } from "@/lib/erp/expenses";
 import FinancesClient, { type FinanceTab } from "./FinancesClient";
 import type { CapitalRow, ExpenseRow, InvoiceRow, LedgerRow, PendingEntry, WaitingExpense } from "./types";
@@ -19,18 +20,20 @@ function hrefFor(source: LedgerRow["source"], recordId: string, parentId: string
   return null;
 }
 
-export default async function FinancesPage(props: { searchParams: Promise<{ tab?: string; period?: string }> }) {
+export default async function FinancesPage(props: { searchParams: Promise<{ tab?: string; period?: string; from?: string; to?: string }> }) {
   const profile = await requireRole("owner", "accounts");
   // Owners and developers change Finances; accounts can look but every control is hidden and every action refuses.
   const canEdit = isOwnerLevel(profile.role);
 
-  const { tab, period: periodParam } = await props.searchParams;
+  const params = await props.searchParams;
+  const { tab } = params;
   const initialTab = TABS.find((key) => key === tab) ?? "overview";
 
   // The period is read here, so only the months it covers (and the twelve the trend chart shows) are loaded.
-  const period = PERIODS.find((option) => option.key === periodParam)?.key ?? "this_fy";
+  // It comes from the address, else from the period last chosen on the Dashboard or here, else this financial year.
   const today = new Date(`${todayInIndia()}T00:00:00`);
-  const range = periodRange(period, today);
+  const remembered = (await cookies()).get(PERIOD_COOKIE)?.value;
+  const { key: period, range, label: periodLabel } = resolvePeriod(params, remembered ? decodeURIComponent(remembered) : undefined, "this_fy", today);
 
   const supabase = await createClient();
 
@@ -59,6 +62,7 @@ export default async function FinancesPage(props: { searchParams: Promise<{ tab?
     { data: waiting },
     expenseForm,
     { data: claims },
+    { data: receipts },
   ] = await Promise.all([
     // Every row in the loaded span is read: the running balance and totals would be wrong if rows past the first thousand were dropped.
     fetchAll((first, last) => {
@@ -98,6 +102,10 @@ export default async function FinancesPage(props: { searchParams: Promise<{ tab?
       .order("spent_on", { ascending: false }),
     loadExpenseFormData(),
     supabase.from("ledger_entries").select("id").eq("status", "approved").eq("gst_claim", true),
+    // Customer receipts without an invoice, so their ledger lines count as client income.
+    fetchAll((first, last) =>
+      supabase.from("ledger_entries").select("id").eq("status", "approved").eq("category", "customer_receipt").eq("direction", "in").order("id").range(first, last)
+    ),
   ]);
 
   const partyName = new Map((parties ?? []).map((party) => [party.id, party.name]));
@@ -115,6 +123,8 @@ export default async function FinancesPage(props: { searchParams: Promise<{ tab?
     ...(expenses ?? []).filter((expense) => expense.gst_claim).map((expense) => expense.id),
   ]);
 
+  const receiptIds = new Set((receipts ?? []).map((entry) => entry.id));
+
   const ledgerRows: LedgerRow[] = (ledger ?? []).map((row) => ({
     key: row.entry_key,
     entry_date: row.entry_date,
@@ -130,6 +140,7 @@ export default async function FinancesPage(props: { searchParams: Promise<{ tab?
     method: methodFor(row.source, row.record_id),
     claimable: row.direction === "out" && (row.source === "expense" || row.source === "manual"),
     gstClaim: claimed.has(row.record_id),
+    customerReceipt: row.source === "manual" && receiptIds.has(row.record_id),
   }));
 
   const pendingRows: PendingEntry[] = (pending ?? []).map((row) => ({
@@ -195,6 +206,7 @@ export default async function FinancesPage(props: { searchParams: Promise<{ tab?
       <FinancesClient
         initialTab={initialTab}
         period={period}
+        periodLabel={periodLabel}
         range={range}
         openingPaise={openingPaise}
         canEdit={canEdit}

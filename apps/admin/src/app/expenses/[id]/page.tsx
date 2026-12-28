@@ -132,6 +132,7 @@ export default async function ExpenseDetailPage({ params }: { params: Promise<{ 
           status={expense.status}
           canApprove={canApprove}
           canEdit={canEdit}
+          canDeleteAny={isOwnerLevel(profile.role)}
           settlement={settlement}
           payeeName={expense.paid_by_name}
           markPaid={markExpensePaid}

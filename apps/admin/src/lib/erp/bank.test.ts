@@ -34,7 +34,7 @@ describe('matchKindOf', () => {
 
 describe('maskAccountNumber', () => {
   test('shows only the last four digits', () => {
-    assert.equal(maskAccountNumber('99999843722330'), '•••• 2330')
+    assert.equal(maskAccountNumber('12345678901234'), '•••• 1234')
     assert.equal(maskAccountNumber('123'), '123')
   })
 })

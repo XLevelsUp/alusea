@@ -8,6 +8,7 @@ import { isOwnerLevel } from "@/lib/auth/roles";
 import { BANK_ACCOUNT_TYPES, maskAccountNumber } from "@/lib/erp/bank";
 import { formatPaise } from "@/lib/erp/money";
 import { createClient } from "@/lib/supabase/server";
+import InfoTip from "@/components/InfoTip";
 import { Tile, formatDate } from "@/app/finances/parts";
 import { AccountForm } from "./BankForms";
 import type { AccountSummary } from "./types";
@@ -74,10 +75,34 @@ export default async function BankPage() {
         </p>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <Tile label="Total in the bank" paise={total} note={`Across ${active.length} active ${active.length === 1 ? "account" : "accounts"}`} tone={total < 0 ? "bad" : undefined} />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-8">
+        {/* The total is shown with each account's share, so it is clear how much sits in which bank. */}
+        <Card className="lg:col-span-1">
+          <CardContent>
+            <p className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Total in the bank
+              <InfoTip label="Total in the bank">The balance of every active account added together, each worked out from its statement lines.</InfoTip>
+            </p>
+            <p className={`mt-2 text-2xl font-bold ${total < 0 ? "text-red-600" : "text-matte-black"}`}>{formatPaise(total)}</p>
+            {active.length > 0 && (
+              <ul className="mt-4 space-y-2 border-t pt-3">
+                {active.map((row) => (
+                  <li key={row.id}>
+                    <Link href={`/bank/${row.id}`} className="flex items-baseline justify-between gap-3 text-sm hover:text-[#A67C52]">
+                      <span className="text-gray-700">
+                        {row.name}
+                        <span className="ml-1 text-xs text-gray-500">{row.bank_name}</span>
+                      </span>
+                      <span className={`font-semibold ${row.balance_paise < 0 ? "text-red-600" : "text-gray-900"}`}>{formatPaise(row.balance_paise)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
         <Tile label="Money in" paise={active.reduce((sum, row) => sum + row.credits_paise, 0)} tone="good" note="Every credit on the statements" />
-        <Tile label="Money out" paise={active.reduce((sum, row) => sum + row.debits_paise, 0)} tone="bad" note={unmatched ? `${unmatched} lines still to match` : "Every line is matched"} />
+        <Tile label="Money out" paise={active.reduce((sum, row) => sum + row.debits_paise, 0)} tone="bad" note={unmatched ? `${unmatched} lines need attention` : "Every line is matched"} />
       </div>
 
       {rows.length === 0 ? (
@@ -120,7 +145,7 @@ export default async function BankPage() {
                           <dt className="text-xs uppercase tracking-wider text-gray-500">Lines</dt>
                           <dd className="font-medium text-gray-900">
                             {row.line_count}
-                            {row.unmatched_count > 0 && <span className="ml-2 rounded-full bg-amber-100 px-2 text-xs text-amber-800">{row.unmatched_count} to match</span>}
+                            {row.unmatched_count > 0 && <span className="ml-2 rounded-full bg-amber-100 px-2 text-xs text-amber-800">{row.unmatched_count} need attention</span>}
                           </dd>
                         </div>
                         <div>

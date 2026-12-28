@@ -46,7 +46,7 @@ export type StatementLine = {
 }
 
 // A record a line can be matched to; value is "<match column>:<record id>".
-export type MatchCandidate = { value: string; label: string; detail: string; direction: 'in' | 'out'; amount_paise: number }
+export type MatchCandidate = { value: string; label: string; detail: string; direction: 'in' | 'out'; amount_paise: number; date: string }
 
 export type Option = { id: string; name: string }
 export type AccountOption = { id: string; name: string }
